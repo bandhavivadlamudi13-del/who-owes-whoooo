@@ -1,0 +1,670 @@
+<!doctype html>
+<html lang="en">
+<head>
+<title>Who Owes Who</title>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#fff04a">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 200'%3E%3Crect width='200' height='200' fill='%23fff04a'/%3E%3Cpolygon points='100,20 123.5,72 180,76 138,112 152,166 100,138 48,166 62,112 20,76 76.5,72' fill='%23ff2e93'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=League+Gothic&family=Permanent+Marker&family=DM+Sans:wght@400;500;700&display=swap">
+<style>
+/* Layout: dotted yellow band with a title sticker, then card stack. Two columns from 900px (settle + balances | add + history).
+   World: neon colour-pop collage. Hot pink, acid lime, cyan, orange, hard black borders, pool-ball avatars. */
+:root{
+  --paper:#fff8ef; --ink:#17060f; --pink:#ff2e93; --lime:#d6f542; --cyan:#2ad4e4;
+  --orange:#ff9a1f; --yellow:#fff04a; --violet:#7a5cff; --mute:#6a4a5b;
+  --display:'League Gothic','Impact','Arial Narrow',sans-serif;
+  --marker:'Permanent Marker','Comic Sans MS',cursive;
+  --body:'DM Sans',system-ui,-apple-system,'Segoe UI',sans-serif;
+  color-scheme:light;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+img{max-width:100%}
+html,body{margin:0}
+body{background:var(--paper);color:var(--ink);font:400 15px/1.45 var(--body);min-height:100vh}
+.inner{
+  max-width:1000px;margin:0 auto;
+  padding-left:max(16px,env(safe-area-inset-left,0px));
+  padding-right:max(16px,env(safe-area-inset-right,0px));
+}
+.band{
+  position:relative;overflow:hidden;border-bottom:3px solid var(--ink);
+  margin-top:calc(-1 * env(safe-area-inset-top,0px));
+  padding-top:calc(env(safe-area-inset-top,0px) + 24px);padding-bottom:28px;
+  background:radial-gradient(circle,var(--pink) 0 11px,transparent 12px) 0 0/58px 58px,var(--yellow);
+}
+.head{display:flex;align-items:center;justify-content:space-between;gap:14px}
+.sticker{
+  display:inline-block;background:var(--paper);border:3px solid var(--ink);border-radius:12px;
+  padding:8px 18px 8px;box-shadow:5px 5px 0 var(--ink);transform:rotate(-1.5deg);
+}
+h1{margin:0;font-family:var(--display);font-weight:400;font-size:clamp(46px,14vw,86px);line-height:.92;text-transform:uppercase;letter-spacing:.01em}
+.tag{display:block;margin-top:6px;font-family:var(--marker);font-size:15px;color:var(--pink);transform:rotate(-1deg)}
+.art{flex:none;width:clamp(96px,28vw,160px)}
+.wrap{
+  max-width:1000px;margin:0 auto;padding-block:24px 60px;
+  padding-left:max(16px,env(safe-area-inset-left,0px));
+  padding-right:max(16px,env(safe-area-inset-right,0px));
+}
+.stack{display:grid;gap:22px;min-width:0}
+.stack>*{min-width:0}
+.cols{display:grid;gap:22px;align-content:start}
+.cols>section{display:grid;gap:22px;align-content:start;min-width:0}
+@media (min-width:900px){.cols{grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:start}}
+
+.card{background:#fff;border:3px solid var(--ink);border-radius:16px;box-shadow:5px 5px 0 var(--ink);padding:18px 16px;min-width:0}
+h2.sec{margin:0 0 14px;font-family:var(--display);font-weight:400;font-size:28px;line-height:1;text-transform:uppercase;letter-spacing:.03em}
+label,.lab{display:block;margin:0 0 6px;font-weight:700;font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--mute)}
+input[type="text"]{
+  width:100%;min-width:0;padding:11px 12px;border:3px solid var(--ink);border-radius:10px;background:#fff;color:var(--ink);font:500 16px var(--body);
+}
+input::placeholder{color:#a5909b}
+input:focus-visible,button:focus-visible{outline:3px solid var(--violet);outline-offset:2px}
+.field{display:flex;min-width:0}
+.field .pre{display:flex;align-items:center;padding:0 12px;border:3px solid var(--ink);border-right:0;border-radius:10px 0 0 10px;background:var(--lime);font-family:var(--display);font-size:26px}
+.field input{border-radius:0 10px 10px 0;font-family:var(--display);font-size:26px;letter-spacing:.03em;font-weight:400}
+.row{display:grid;gap:16px}
+.err{margin:6px 0 0;min-height:1.2em;color:#c4003f;font-weight:700;font-size:13px}
+.hint{margin:6px 0 0;color:var(--mute);font-size:13px}
+.btn{
+  appearance:none;cursor:pointer;border:3px solid var(--ink);border-radius:12px;background:var(--lime);color:var(--ink);
+  font-family:var(--display);font-size:23px;letter-spacing:.05em;text-transform:uppercase;padding:9px 20px 7px;
+  box-shadow:4px 4px 0 var(--ink);transition:transform .08s,box-shadow .08s;
+}
+.btn:active{transform:translate(3px,3px);box-shadow:1px 1px 0 var(--ink)}
+.btn.pink{background:var(--pink)} .btn.cyan{background:var(--cyan)} .btn.white{background:#fff}
+.btn.small{font-size:18px;padding:6px 12px 4px;box-shadow:3px 3px 0 var(--ink)}
+.btn.full{width:100%}
+.btn-row{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+
+/* pool-ball avatar */
+.ball{
+  --b:var(--pink);--s:28px;display:inline-grid;place-items:center;flex:none;
+  width:var(--s);height:var(--s);border-radius:50%;background:var(--b);border:2px solid var(--ink);
+}
+.ball span{
+  display:grid;place-items:center;width:58%;height:58%;border-radius:50%;background:#fff;color:var(--ink);
+  font-weight:700;font-size:calc(var(--s) * .34);line-height:1;
+}
+.who{display:inline-flex;align-items:center;gap:8px;font-weight:700;min-width:0}
+.who b{overflow-wrap:anywhere}
+
+/* groups */
+.gbar{display:flex;flex-wrap:wrap;gap:10px}
+.gchip{
+  appearance:none;cursor:pointer;border:3px solid var(--ink);border-radius:999px;background:#fff;color:var(--ink);
+  padding:6px 16px;font:700 14px var(--body);box-shadow:3px 3px 0 var(--ink);
+}
+.gchip[aria-pressed="true"]{background:var(--cyan)}
+.gchip.new{background:var(--yellow)}
+.gname{margin:0;font-family:var(--display);font-weight:400;font-size:clamp(40px,11vw,60px);line-height:.95;text-transform:uppercase;overflow-wrap:anywhere}
+.members{display:flex;flex-wrap:wrap;gap:8px 16px;margin:12px 0 14px}
+.inline-form{display:flex;gap:10px;align-items:stretch;margin-top:12px}
+.inline-form input{flex:1}
+.confirm{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:12px;font-weight:700}
+
+/* settle up */
+.settle{background:var(--pink);padding-bottom:0;overflow:hidden}
+.settle .eyebrow{margin:0 0 4px;font-weight:700;font-size:12px;letter-spacing:.12em;text-transform:uppercase}
+.settle .total{margin:0 0 16px;font-family:var(--display);font-weight:400;font-size:clamp(44px,13vw,68px);line-height:.95;font-variant-numeric:tabular-nums}
+.txs{display:grid;gap:12px;margin:0 0 18px;padding:0;list-style:none}
+.tx{
+  display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px 12px;align-items:center;
+  background:#fff;border:3px solid var(--ink);border-radius:12px;padding:10px 12px;
+}
+.tx .flow{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;min-width:0}
+.tx .arrow{font-family:var(--display);font-size:24px}
+.tx .amt{font-family:var(--display);font-size:30px;line-height:1;font-variant-numeric:tabular-nums}
+.tx .btn{grid-column:1 / -1;justify-self:start}
+.square{margin:0 0 18px;font-family:var(--marker);font-size:22px;transform:rotate(-1.5deg)}
+.stripes{height:18px;margin:0 -16px;border-top:3px solid var(--ink);background:repeating-linear-gradient(90deg,var(--lime) 0 14px,var(--ink) 14px 17px,var(--cyan) 17px 31px,var(--ink) 31px 34px)}
+
+/* balances */
+.bal{margin:0;padding:0;list-style:none;display:grid;gap:12px}
+.bal li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;align-items:center}
+.bal .sub{grid-column:1;color:var(--mute);font-size:12px;font-variant-numeric:tabular-nums}
+.net{
+  grid-column:2;grid-row:1 / span 2;align-self:center;border:2.5px solid var(--ink);border-radius:999px;padding:4px 12px;
+  font-weight:700;font-size:13px;white-space:nowrap;font-variant-numeric:tabular-nums;
+}
+.net.up{background:var(--lime)} .net.down{background:var(--pink)} .net.zero{background:#fff}
+
+/* chips for forms */
+.picks{display:flex;flex-wrap:wrap;gap:8px}
+.pick{
+  appearance:none;cursor:pointer;display:inline-flex;align-items:center;gap:8px;
+  border:2.5px solid var(--ink);border-radius:999px;background:#fff;color:var(--ink);padding:4px 12px 4px 5px;font:700 14px var(--body);
+}
+.pick[aria-pressed="true"]{background:var(--lime)}
+.pick[aria-pressed="true"]::after{content:"\2713";font-weight:700}
+.pick.all{padding:4px 14px;background:var(--yellow)}
+
+/* history */
+.hist{margin:0;padding:0;list-style:none}
+.hist li{
+  display:grid;grid-template-columns:minmax(0,1fr) auto 34px;align-items:center;gap:10px;
+  padding:12px 0;border-bottom:2px dashed #e5cfda;
+}
+.hist li:last-child{border-bottom:0}
+.hist .n{font-weight:700;overflow-wrap:anywhere}
+.hist .m{display:block;font-size:12px;color:var(--mute)}
+.hist .a{font-family:var(--display);font-size:26px;line-height:1;font-variant-numeric:tabular-nums;white-space:nowrap}
+.hist .a.s{color:#007c89}
+.x{appearance:none;cursor:pointer;width:34px;height:34px;border-radius:10px;border:2px solid transparent;background:transparent;color:var(--mute);font:400 22px/1 var(--body)}
+.x:hover{border-color:var(--ink);color:var(--ink)}
+.empty{margin:0;color:var(--mute)}
+.foot{color:var(--mute);font-size:13px;margin:0}
+
+.toast{position:fixed;left:0;right:0;bottom:0;z-index:60;display:flex;justify-content:center;pointer-events:none;
+  padding:0 max(16px,env(safe-area-inset-right,0px)) calc(16px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px))}
+.toast div{pointer-events:auto;display:flex;align-items:center;gap:14px;max-width:440px;background:var(--ink);color:#fff;border:3px solid var(--ink);border-radius:14px;padding:11px 14px;font-weight:700;box-shadow:4px 4px 0 var(--pink)}
+.toast button{appearance:none;cursor:pointer;border:0;background:transparent;color:var(--lime);font:700 13px var(--body);letter-spacing:.1em;text-transform:uppercase;padding:4px}
+@media (prefers-reduced-motion:reduce){.btn{transition:none}}
+</style>
+</head>
+<body>
+
+<div class="band">
+  <div class="inner head">
+    <div class="sticker">
+      <h1>Who Owes Who</h1>
+      <span class="tag">no more awkward maths</span>
+    </div>
+    <svg class="art" viewBox="0 0 160 150" aria-hidden="true">
+      <defs>
+        <pattern id="zeb" width="22" height="22" patternUnits="userSpaceOnUse" patternTransform="rotate(-30)">
+          <rect width="22" height="22" fill="#fff8ef"/>
+          <path d="M4 -2 q5 6 0 12 t0 12 t0 12" stroke="#17060f" stroke-width="7" fill="none"/>
+        </pattern>
+      </defs>
+      <polygon points="62,6 76,46 118,48 85,74 97,114 62,90 27,114 39,74 6,48 48,46" fill="url(#zeb)" stroke="#ff2e93" stroke-width="5" stroke-linejoin="round" transform="translate(6 4) rotate(-8 62 60)"/>
+      <g transform="translate(96 78)">
+        <circle cx="26" cy="26" r="26" fill="#17060f" stroke="#17060f" stroke-width="3"/>
+        <circle cx="26" cy="26" r="13" fill="#fff"/>
+        <text x="26" y="32" text-anchor="middle" font-family="DM Sans,Arial,sans-serif" font-weight="700" font-size="17" fill="#17060f">8</text>
+      </g>
+      <g transform="translate(70 96)">
+        <circle cx="22" cy="22" r="22" fill="#ff2e93" stroke="#17060f" stroke-width="3"/>
+        <circle cx="22" cy="22" r="11" fill="#fff"/>
+        <text x="22" y="27" text-anchor="middle" font-family="DM Sans,Arial,sans-serif" font-weight="700" font-size="14" fill="#17060f">13</text>
+      </g>
+    </svg>
+  </div>
+</div>
+
+<div class="wrap">
+  <div class="stack">
+    <div class="gbar" id="gbar"></div>
+
+    <!-- new group (also the first-visit screen) -->
+    <form class="card" id="newGroup" autocomplete="off" novalidate hidden>
+      <h2 class="sec" id="ngTitle">Start a group</h2>
+      <div class="row">
+        <div>
+          <label for="ngName">Group name</label>
+          <input type="text" id="ngName" maxlength="32" placeholder="Flat 4B, Goa trip">
+        </div>
+        <div>
+          <label for="ngPeople">Who's in?</label>
+          <input type="text" id="ngPeople" placeholder="Aanya, Mira, Kabir">
+          <p class="hint">2 to 8 names, separated by commas. You can add more people later.</p>
+        </div>
+        <p class="err" id="ngErr" role="alert" style="margin:0"></p>
+        <div class="btn-row">
+          <button class="btn pink" type="submit">Create group</button>
+          <button class="btn white small" type="button" id="ngCancel" hidden>Cancel</button>
+        </div>
+      </div>
+    </form>
+
+    <div class="cols" id="app" hidden>
+      <section>
+        <div class="card settle">
+          <p class="eyebrow">Spent together</p>
+          <p class="total" id="total">₹0</p>
+          <ul class="txs" id="txs"></ul>
+          <p class="square" id="square" hidden>All square.</p>
+          <div class="stripes" aria-hidden="true"></div>
+        </div>
+
+        <div class="card">
+          <h2 class="sec" id="gnameWrap"><span id="gname"></span></h2>
+          <div class="members" id="members"></div>
+          <div class="btn-row">
+            <button class="btn cyan small" type="button" id="apBtn" aria-expanded="false">Add person</button>
+            <button class="btn white small" type="button" id="dgBtn">Delete group</button>
+          </div>
+          <form class="inline-form" id="apForm" autocomplete="off" novalidate hidden>
+            <input type="text" id="apName" maxlength="16" placeholder="Name" aria-label="New person's name">
+            <button class="btn small" type="submit">Add</button>
+          </form>
+          <p class="err" id="apErr" role="alert"></p>
+          <div class="confirm" id="dgAsk" hidden>
+            <span>Delete this group and everything in it?</span>
+            <button class="btn pink small" type="button" id="dgYes">Yes, delete</button>
+            <button class="btn white small" type="button" id="dgNo">Keep it</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2 class="sec">Who's up, who's down</h2>
+          <ul class="bal" id="bal"></ul>
+        </div>
+      </section>
+
+      <section>
+        <form class="card" id="exForm" autocomplete="off" novalidate>
+          <h2 class="sec">Add an expense</h2>
+          <div class="row">
+            <div>
+              <label for="exWhat">What for</label>
+              <input type="text" id="exWhat" maxlength="60" placeholder="Groceries, cab, dinner">
+            </div>
+            <div>
+              <label for="exAmt">How much</label>
+              <div class="field"><span class="pre">₹</span><input type="text" id="exAmt" inputmode="decimal" placeholder="1200"></div>
+            </div>
+            <div>
+              <span class="lab" id="payerLab">Paid by</span>
+              <div class="picks" id="payer" role="group" aria-labelledby="payerLab"></div>
+            </div>
+            <div>
+              <span class="lab" id="splitLab">Split between</span>
+              <div class="picks" id="split" role="group" aria-labelledby="splitLab"></div>
+            </div>
+            <p class="err" id="exErr" role="alert" style="margin:0"></p>
+            <button class="btn pink full" type="submit">Add expense</button>
+          </div>
+        </form>
+
+        <div class="card">
+          <h2 class="sec">History</h2>
+          <ul class="hist" id="hist"></ul>
+          <p class="empty" id="histEmpty">No expenses yet. Add the first one and the maths happens on its own.</p>
+        </div>
+        <p class="foot" id="sync"></p>
+      </section>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toastWrap" hidden><div role="status" aria-live="polite"><span id="toastMsg"></span><button type="button" id="toastUndo" hidden>Undo</button></div></div>
+
+<script>
+(function(){
+  var $=function(s){return document.querySelector(s)};
+  var KEY='who-owes-who-v1';
+  var BALLS=['#ff2e93','#2ad4e4','#ff9a1f','#7a5cff','#2fd27a','#ffd400','#e8283c','#17060f'];
+  var MAX_MEMBERS=8,MAX_GROUPS=20,MAX_ITEMS=800;
+  var S={groups:[],cur:null};
+  var newOpen=false;
+  var ui={gid:null,payer:null,split:[]};
+  var docRef=null,pending=0,chain=Promise.resolve();
+  var lastRemoved=null,toastTimer=null;
+
+  /*PURE*/
+  function toC(n){return Math.round(n*100)}
+  function balances(g){
+    var net={},paid={},share={},total=0,ids=g.members.map(function(m){return m.id});
+    ids.forEach(function(id){net[id]=0;paid[id]=0;share[id]=0});
+    g.expenses.forEach(function(e){
+      var amt=toC(e.amt),who=ids.filter(function(id){return e.split.indexOf(id)>=0});
+      if(!who.length||net[e.payer]===undefined)return;
+      total+=amt;paid[e.payer]+=amt;net[e.payer]+=amt;
+      var base=Math.floor(amt/who.length),rem=amt-base*who.length;
+      who.forEach(function(id,i){var s=base+(i<rem?1:0);share[id]+=s;net[id]-=s});
+    });
+    g.settles.forEach(function(s){
+      if(net[s.from]===undefined||net[s.to]===undefined)return;
+      var a=toC(s.amt);net[s.from]+=a;net[s.to]-=a;
+    });
+    return {net:net,paid:paid,share:share,total:total};
+  }
+  function transfers(g,net){
+    var d=[],c=[];
+    g.members.forEach(function(m){var v=net[m.id];if(v<0)d.push({id:m.id,v:-v});else if(v>0)c.push({id:m.id,v:v})});
+    d.sort(function(a,b){return b.v-a.v});c.sort(function(a,b){return b.v-a.v});
+    var out=[],i=0,j=0;
+    while(i<d.length&&j<c.length){
+      var a=Math.min(d[i].v,c[j].v);
+      out.push({from:d[i].id,to:c[j].id,amt:a});
+      d[i].v-=a;c[j].v-=a;
+      if(d[i].v===0)i++;
+      if(c[j].v===0)j++;
+    }
+    return out;
+  }
+  /*END*/
+
+  function r2(n){return Math.round(n*100)/100}
+  function fmt(n){
+    var neg=n<0,a=Math.abs(n),whole=Math.round(a*100)%100===0,s;
+    try{s=new Intl.NumberFormat('en-IN',{minimumFractionDigits:whole?0:2,maximumFractionDigits:2}).format(a)}catch(e){s=a.toFixed(whole?0:2)}
+    return (neg?'-':'')+'₹'+s;
+  }
+  function fmtC(c){return fmt(c/100)}
+  function parseMoney(v){
+    var n=Number(String(v||'').replace(/[,\s₹]/g,''));
+    if(!isFinite(n)||n<=0||n>1e8)return NaN;
+    return r2(n);
+  }
+  function uid(){return Math.random().toString(36).slice(2,8)+Date.now().toString(36).slice(-3)}
+  function el(tag,cls,text){var e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e}
+  function dateLabel(ts){
+    var d=new Date(ts),now=new Date();
+    var time=d.toLocaleTimeString('en-IN',{hour:'numeric',minute:'2-digit'});
+    var a=new Date(d.getFullYear(),d.getMonth(),d.getDate()).getTime();
+    var b=new Date(now.getFullYear(),now.getMonth(),now.getDate()).getTime();
+    var diff=Math.round((b-a)/86400000);
+    if(diff===0)return 'Today, '+time;
+    if(diff===1)return 'Yesterday, '+time;
+    return d.toLocaleDateString('en-IN',{day:'numeric',month:'short'})+', '+time;
+  }
+
+  function clean(d){
+    var out={groups:[],cur:null};
+    if(!d||typeof d!=='object'||!Array.isArray(d.groups))return out;
+    d.groups.slice(0,MAX_GROUPS).forEach(function(g){
+      if(!g||typeof g.name!=='string'||!Array.isArray(g.members))return;
+      var seen={},members=[];
+      g.members.slice(0,MAX_MEMBERS).forEach(function(m){
+        if(m&&typeof m.id==='string'&&typeof m.n==='string'&&m.n.trim()&&!seen[m.id]){
+          seen[m.id]=1;
+          members.push({id:m.id.slice(0,4),n:m.n.trim().slice(0,16),c:(typeof m.c==='number'&&m.c>=0&&m.c<8)?m.c|0:members.length%8});
+        }
+      });
+      if(members.length<1)return;
+      var has=function(id){return members.some(function(m){return m.id===id})};
+      var ng={id:typeof g.id==='string'?g.id:uid(),name:g.name.trim().slice(0,32)||'Group',members:members,expenses:[],settles:[]};
+      (Array.isArray(g.expenses)?g.expenses:[]).forEach(function(e){
+        if(e&&typeof e.amt==='number'&&isFinite(e.amt)&&e.amt>0&&has(e.payer)&&Array.isArray(e.split)){
+          var sp=e.split.filter(has);
+          if(sp.length)ng.expenses.push({id:typeof e.id==='string'?e.id:uid(),what:typeof e.what==='string'?e.what.slice(0,60):'',amt:r2(e.amt),payer:e.payer,split:sp,ts:typeof e.ts==='number'?e.ts:Date.now()});
+        }
+      });
+      (Array.isArray(g.settles)?g.settles:[]).forEach(function(s){
+        if(s&&typeof s.amt==='number'&&isFinite(s.amt)&&s.amt>0&&has(s.from)&&has(s.to)&&s.from!==s.to)
+          ng.settles.push({id:typeof s.id==='string'?s.id:uid(),from:s.from,to:s.to,amt:r2(s.amt),ts:typeof s.ts==='number'?s.ts:Date.now()});
+      });
+      out.groups.push(ng);
+    });
+    out.cur=out.groups.some(function(g){return g.id===d.cur})?d.cur:(out.groups[0]?out.groups[0].id:null);
+    return out;
+  }
+
+  function curGroup(){
+    for(var i=0;i<S.groups.length;i++)if(S.groups[i].id===S.cur)return S.groups[i];
+    return S.groups[0]||null;
+  }
+  function member(g,id){for(var i=0;i<g.members.length;i++)if(g.members[i].id===id)return g.members[i];return {id:id,n:'Someone',c:0}}
+  function totalItems(){return S.groups.reduce(function(a,g){return a+g.expenses.length+g.settles.length},0)}
+
+  function setSync(t){$('#sync').textContent=t}
+  function save(){
+    try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}
+    if(!docRef)return;
+    var payload=JSON.parse(JSON.stringify({v:1,groups:S.groups,cur:S.cur,updated:Date.now()}));
+    var ref=docRef;
+    pending++;setSync('Saving…');
+    chain=chain.then(function(){return ref.set(payload)}).then(function(){
+      setSync('Synced to your account.');
+    },function(){
+      setSync("Couldn't sync just now. Your changes are saved on this device.");
+    }).then(function(){pending--});
+  }
+  function toast(msg,undo){
+    $('#toastMsg').textContent=msg;
+    $('#toastUndo').hidden=!undo;
+    $('#toastWrap').hidden=false;
+    clearTimeout(toastTimer);
+    toastTimer=setTimeout(function(){$('#toastWrap').hidden=true},undo?6000:3500);
+  }
+
+  function ball(m,size){
+    var b=el('span','ball');b.style.setProperty('--b',BALLS[m.c%8]);if(size)b.style.setProperty('--s',size+'px');
+    b.appendChild(el('span',null,(Array.from(m.n)[0]||'?').toUpperCase()));
+    return b;
+  }
+  function who(m,size){
+    var w=el('span','who');w.appendChild(ball(m,size));w.appendChild(el('b',null,m.n));return w;
+  }
+
+  function renderChips(){
+    var bar=$('#gbar');bar.textContent='';
+    S.groups.forEach(function(g){
+      var b=el('button','gchip',g.name);b.type='button';
+      b.setAttribute('aria-pressed',g.id===S.cur?'true':'false');
+      b.addEventListener('click',function(){S.cur=g.id;newOpen=false;save();render()});
+      bar.appendChild(b);
+    });
+    if(S.groups.length){
+      var n=el('button','gchip new','+ New group');n.type='button';
+      n.addEventListener('click',function(){newOpen=!newOpen;render();if(newOpen)$('#ngName').focus()});
+      bar.appendChild(n);
+    }
+  }
+
+  function renderForm(g){
+    var p=$('#payer');p.textContent='';
+    g.members.forEach(function(m){
+      var b=el('button','pick');b.type='button';
+      b.appendChild(ball(m,24));b.appendChild(document.createTextNode(m.n));
+      b.setAttribute('aria-pressed',ui.payer===m.id?'true':'false');
+      b.addEventListener('click',function(){ui.payer=m.id;renderForm(g)});
+      p.appendChild(b);
+    });
+    var s=$('#split');s.textContent='';
+    var all=el('button','pick all','Everyone');all.type='button';
+    all.setAttribute('aria-pressed',ui.split.length===g.members.length?'true':'false');
+    all.addEventListener('click',function(){
+      ui.split=ui.split.length===g.members.length?[]:g.members.map(function(m){return m.id});renderForm(g);
+    });
+    s.appendChild(all);
+    g.members.forEach(function(m){
+      var b=el('button','pick');b.type='button';
+      b.appendChild(ball(m,24));b.appendChild(document.createTextNode(m.n));
+      b.setAttribute('aria-pressed',ui.split.indexOf(m.id)>=0?'true':'false');
+      b.addEventListener('click',function(){
+        var i=ui.split.indexOf(m.id);
+        if(i>=0)ui.split.splice(i,1);else ui.split.push(m.id);
+        renderForm(g);
+      });
+      s.appendChild(b);
+    });
+  }
+
+  function render(){
+    renderChips();
+    var g=curGroup(),has=S.groups.length>0;
+    $('#newGroup').hidden=!(!has||newOpen);
+    $('#ngTitle').textContent=has?'New group':'Start a group';
+    $('#ngCancel').hidden=!has;
+    $('#app').hidden=!g;
+    if(!g)return;
+
+    if(ui.gid!==g.id){ui.gid=g.id;ui.payer=g.members[0].id;ui.split=g.members.map(function(m){return m.id})}
+    ui.split=ui.split.filter(function(id){return g.members.some(function(m){return m.id===id})});
+    if(!g.members.some(function(m){return m.id===ui.payer}))ui.payer=g.members[0].id;
+
+    var b=balances(g),tx=transfers(g,b.net);
+    $('#total').textContent=fmtC(b.total);
+    var txs=$('#txs');txs.textContent='';
+    tx.forEach(function(t){
+      var li=el('li','tx');
+      var flow=el('div','flow');
+      flow.appendChild(who(member(g,t.from),26));
+      flow.appendChild(el('span','arrow','→'));
+      flow.appendChild(who(member(g,t.to),26));
+      li.appendChild(flow);
+      li.appendChild(el('span','amt',fmtC(t.amt)));
+      var btn=el('button','btn cyan small','Mark paid');btn.type='button';
+      btn.addEventListener('click',function(){
+        if(totalItems()>=MAX_ITEMS){toast('That is a lot of history. Delete some old entries first.');return}
+        g.settles.push({id:uid(),from:t.from,to:t.to,amt:t.amt/100,ts:Date.now()});
+        save();render();
+        toast(member(g,t.from).n+' paid '+member(g,t.to).n+' '+fmtC(t.amt)+'.');
+      });
+      li.appendChild(btn);
+      txs.appendChild(li);
+    });
+    var sq=$('#square');
+    sq.hidden=tx.length>0;
+    sq.textContent=g.expenses.length?'All square. Nobody owes anything.':'Add an expense and the maths happens here.';
+
+    $('#gname').textContent=g.name;
+    var mem=$('#members');mem.textContent='';
+    g.members.forEach(function(m){mem.appendChild(who(m,30))});
+    $('#apBtn').hidden=g.members.length>=MAX_MEMBERS;
+    if(g.members.length>=MAX_MEMBERS)$('#apForm').hidden=true;
+
+    var bal=$('#bal');bal.textContent='';
+    g.members.forEach(function(m){
+      var v=b.net[m.id],li=el('li');
+      li.appendChild(who(m,30));
+      var chip=el('span','net '+(v>0?'up':v<0?'down':'zero'),v>0?'gets back '+fmtC(v):v<0?'owes '+fmtC(-v):'settled');
+      li.appendChild(chip);
+      li.appendChild(el('span','sub','paid '+fmtC(b.paid[m.id])+' · share '+fmtC(b.share[m.id])));
+      bal.appendChild(li);
+    });
+
+    renderForm(g);
+
+    var hist=$('#hist');hist.textContent='';
+    var items=g.expenses.map(function(e){return {k:'e',x:e}}).concat(g.settles.map(function(s){return {k:'s',x:s}}));
+    items.sort(function(a,c){return c.x.ts-a.x.ts});
+    items.forEach(function(it){
+      var x=it.x,li=el('li'),main=el('div');
+      if(it.k==='e'){
+        main.appendChild(el('span','n',x.what||'Expense'));
+        main.appendChild(el('span','m','Paid by '+member(g,x.payer).n+' · '+(x.split.length===g.members.length?'everyone':x.split.length+(x.split.length===1?' person':' people'))+' · '+dateLabel(x.ts)));
+      }else{
+        main.appendChild(el('span','n',member(g,x.from).n+' paid '+member(g,x.to).n));
+        main.appendChild(el('span','m','Settled up · '+dateLabel(x.ts)));
+      }
+      li.appendChild(main);
+      li.appendChild(el('span','a'+(it.k==='s'?' s':''),fmt(x.amt)));
+      var rm=el('button','x','×');rm.type='button';
+      rm.setAttribute('aria-label','Remove '+(it.k==='e'?(x.what||'expense'):'settlement')+', '+fmt(x.amt));
+      rm.addEventListener('click',function(){removeItem(g,it.k,x.id)});
+      li.appendChild(rm);
+      hist.appendChild(li);
+    });
+    $('#histEmpty').hidden=items.length>0;
+  }
+
+  function removeItem(g,k,id){
+    var list=k==='e'?g.expenses:g.settles;
+    var i=list.findIndex(function(x){return x.id===id});
+    if(i<0)return;
+    lastRemoved={gid:g.id,k:k,item:list[i],index:i};
+    list.splice(i,1);save();render();
+    toast('Removed '+fmt(lastRemoved.item.amt)+'. Balances updated.',true);
+  }
+
+  // forms
+  $('#newGroup').addEventListener('submit',function(e){
+    e.preventDefault();
+    var name=$('#ngName').value.trim().slice(0,32);
+    var raw=$('#ngPeople').value.split(/[,\n]/).map(function(s){return s.trim().slice(0,16)}).filter(Boolean);
+    var seen={},names=[];
+    raw.forEach(function(n){var k=n.toLowerCase();if(!seen[k]){seen[k]=1;names.push(n)}});
+    var err=$('#ngErr');
+    if(!name){err.textContent='Give the group a name.';$('#ngName').focus();return}
+    if(names.length<2){err.textContent='Add at least two different names, separated by commas.';$('#ngPeople').focus();return}
+    if(names.length>MAX_MEMBERS){err.textContent='Up to 8 people per group. You can trim the list.';$('#ngPeople').focus();return}
+    if(S.groups.length>=MAX_GROUPS){err.textContent='That is 20 groups already. Delete one first.';return}
+    err.textContent='';
+    var g={id:uid(),name:name,members:names.map(function(n,i){return {id:String.fromCharCode(97+i),n:n,c:i}}),expenses:[],settles:[]};
+    S.groups.push(g);S.cur=g.id;newOpen=false;
+    $('#ngName').value='';$('#ngPeople').value='';
+    save();render();
+    toast('Group created. Add your first expense.');
+  });
+  $('#ngCancel').addEventListener('click',function(){newOpen=false;$('#ngErr').textContent='';render()});
+
+  $('#exForm').addEventListener('submit',function(e){
+    e.preventDefault();
+    var g=curGroup();if(!g)return;
+    var amt=parseMoney($('#exAmt').value),err=$('#exErr');
+    if(isNaN(amt)){err.textContent='Enter an amount above 0, like 1200.';$('#exAmt').focus();return}
+    if(!ui.split.length){err.textContent='Pick at least one person to split between.';return}
+    if(totalItems()>=MAX_ITEMS){err.textContent='That is a lot of history. Delete some old entries first.';return}
+    err.textContent='';
+    var what=$('#exWhat').value.trim().slice(0,60);
+    g.expenses.push({id:uid(),what:what,amt:amt,payer:ui.payer,split:ui.split.slice(),ts:Date.now()});
+    $('#exWhat').value='';$('#exAmt').value='';
+    save();render();
+    toast('Added '+fmt(amt)+'. '+member(g,ui.payer).n+' paid, split '+(ui.split.length===g.members.length?'with everyone':ui.split.length+(ui.split.length===1?' way':' ways'))+'.');
+  });
+
+  $('#apBtn').addEventListener('click',function(){
+    var f=$('#apForm'),open=f.hidden;
+    f.hidden=!open;this.setAttribute('aria-expanded',open?'true':'false');
+    if(open)$('#apName').focus();
+  });
+  $('#apForm').addEventListener('submit',function(e){
+    e.preventDefault();
+    var g=curGroup();if(!g)return;
+    var n=$('#apName').value.trim().slice(0,16),err=$('#apErr');
+    if(!n){err.textContent='Type a name first.';$('#apName').focus();return}
+    if(g.members.some(function(m){return m.n.toLowerCase()===n.toLowerCase()})){err.textContent=n+' is already in this group.';return}
+    if(g.members.length>=MAX_MEMBERS){err.textContent='Up to 8 people per group.';return}
+    var used={};g.members.forEach(function(m){used[m.c]=1});
+    var c=0;while(used[c])c++;
+    var id='';for(var i=0;i<30;i++){var t=String.fromCharCode(97+i);if(!g.members.some(function(m){return m.id===t})){id=t;break}}
+    g.members.push({id:id,n:n,c:c});
+    ui.split.push(id);
+    $('#apName').value='';err.textContent='';$('#apForm').hidden=true;$('#apBtn').setAttribute('aria-expanded','false');
+    save();render();
+    toast(n+' joined. Earlier expenses stay as they were.');
+  });
+
+  $('#dgBtn').addEventListener('click',function(){$('#dgAsk').hidden=false});
+  $('#dgNo').addEventListener('click',function(){$('#dgAsk').hidden=true});
+  $('#dgYes').addEventListener('click',function(){
+    var g=curGroup();if(!g)return;
+    S.groups=S.groups.filter(function(x){return x.id!==g.id});
+    S.cur=S.groups[0]?S.groups[0].id:null;
+    $('#dgAsk').hidden=true;
+    save();render();
+    toast('Group deleted.');
+  });
+
+  $('#toastUndo').addEventListener('click',function(){
+    if(!lastRemoved)return;
+    var g=S.groups.find(function(x){return x.id===lastRemoved.gid});
+    if(g){var list=lastRemoved.k==='e'?g.expenses:g.settles;list.splice(Math.min(lastRemoved.index,list.length),0,lastRemoved.item)}
+    lastRemoved=null;save();render();$('#toastWrap').hidden=true;
+  });
+
+  try{var raw=localStorage.getItem(KEY);if(raw)S=clean(JSON.parse(raw))}catch(e){}
+  render();
+
+  (async function(){
+    var user=null,db=null;
+    try{if(window.claude&&window.claude.use){user=await window.claude.use('user');db=await window.claude.use('db')}}catch(e){}
+    var id=null;
+    try{id=user?await user.id():null}catch(e){}
+    if(!db||!id){setSync('Saved on this device only.');return}
+    try{docRef=db.doc('data/users/'+id+'/splitter')}catch(e){setSync('Saved on this device only.');return}
+    var timer=setTimeout(function(){setSync("Can't reach your synced copy yet. Showing what is saved on this device.")},10000);
+    docRef.onSnapshot(function(snap){
+      if(!snap.metadata.fromCache){clearTimeout(timer);if(pending===0)setSync('Synced to your account.')}
+      if(pending>0||snap.metadata.hasPendingWrites)return;
+      if(snap.exists){
+        S=clean(snap.data());
+        try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}
+        render();
+      }else if(!snap.metadata.fromCache&&S.groups.length){
+        save();
+      }
+    },function(){
+      clearTimeout(timer);docRef=null;
+      setSync("Couldn't reach your synced copy. Saved on this device.");
+    });
+  })();
+})();
+</script>
+</body>
+</html>
